@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Microsoft OAuth2 Authentication Prompt
 // @namespace    https://aldaviva.com/userscripts/ms-oauth
-// @version      0.0.0
-// @description  Save time and clicks if you're already signed in by skipping the prompt that forces you to click your existing account. Instead, just immediately, automatically proceed with your signed-in account.
+// @version      1.0.0
+// @description  Automatically proceed through Microsoft sign-in accounts for Microsoft OAuth2 accounts and NuGet Gallery, because in many cases the user is already signed in and shouldn't be forced to manually click the only available or relevant choice every single time.
 // @author       Ben Hutchison
 // @match        https://login.microsoftonline.com/common/oauth2/v2.0/authorize?*prompt=select_account*
+// @match        https://www.nuget.org/users/account/LogOn*
 // @grant        none
 // @run-at       document-start
 // ==/UserScript==
@@ -12,8 +13,19 @@
 (function() {
     'use strict';
 
-    if (getQueryParam("prompt") === "select_account") {
-        window.location.search = window.location.search.replace(/(?<=[?&])prompt=select_account(?:&|$)/i, "");
+    const urlOriginAndPath = (window.location.origin + window.location.pathname).toLowerCase();
+
+    switch (urlOriginAndPath) {
+        case "https://login.microsoftonline.com/common/oauth2/v2.0/authorize":
+            if (getQueryParam("prompt") === "select_account") {
+                window.location.search = window.location.search.replace(/(?<=[?&])prompt=select_account(?:&|$)/i, "");
+            }
+            break;
+
+        case "https://www.nuget.org/users/account/logon":
+            document.addEventListener("DOMContentLoaded", () =>
+                document.querySelector("section[role=main] .provider-button").click());
+            break;
     }
 
     /**
